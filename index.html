@@ -204,7 +204,7 @@
   .other-row.sunday .check{margin-bottom:0;}
   .other-row.sunday .check span b{color:var(--orange);font-weight:700;}
 
-  /* 障害者割引（メーター運賃の1割引き） */
+  /* 手帳・運転経歴証明書の割引（メーター運賃の1割引き） */
   .waribiki-box{margin-bottom:14px;}
   .waribiki-box .check{margin-bottom:6px;}
   .waribiki-box .check span b{color:var(--orange);font-weight:700;}
@@ -471,7 +471,7 @@
     <span class="preset-tag">運賃の単価（今日の日付で自動的に入ります）</span>
     <!-- メーター代（自動で入りますが、手で直すこともできます） -->
     <div class="field">
-      <label>初乗り料金（円）<span class="hint">／ 1.75kmまで</span></label>
+      <label>初乗り料金（円）<span class="hint">／ 1.65kmまで</span></label>
       <input type="number" id="hatsune" value="600" min="0" inputmode="numeric">
     </div>
     <div class="two">
@@ -525,13 +525,14 @@
 
     <div class="divider"></div>
 
-    <!-- 障害者割引（メーター運賃の1割引き） -->
+    <!-- 手帳・運転経歴証明書の割引（メーター運賃の1割引き） -->
     <div class="waribiki-box">
       <label class="check" for="waribikiChk">
         <input type="checkbox" id="waribikiChk">
-        <span>障害者割引（メーター運賃の<b>1割引き</b>）</span>
+        <span>割引（障害者手帳・運転経歴証明書（65歳以上））メーター運賃の<b>1割引き</b></span>
       </label>
       <div class="waribiki-note">
+        身体・療育・精神の手帳、または運転経歴証明書（65歳以上）をお持ちの方。いくつ当てはまっても1割です。
         距離運賃・時間加算・待機料が割引きの対象です。基本介助料とその他料金は割引きされません。
       </div>
     </div>
@@ -574,7 +575,7 @@
     </div>
 
     <div class="foot">
-      これは<b>現行運賃</b>の見積りです。表示は<b>概算</b>で、実際の料金はメーターに基づきます。
+      これは<b>現行運賃</b>の見積りです（消費税込み）。表示は<b>概算</b>で、実際の料金はメーターに基づきます。
     </div>
 
     <!-- 使い方（押すと開きます） -->
@@ -618,11 +619,11 @@
           えらんでいない欄、0円の欄は<b>合計に入りません</b>。使わない欄はさわらなくて大丈夫です。
         </div>
 
-        <h3>障害者割引（写真④と⑤のあいだの欄）</h3>
+        <h3>手帳・運転経歴証明書の割引（写真④と⑤のあいだの欄）</h3>
         <ol class="howto-num">
-          <li><span class="n">1</span><b>「見積りを計算する」ボタンのすぐ上</b>に、障害者割引のチェック欄があります</li>
+          <li><span class="n">1</span><b>「見積りを計算する」ボタンのすぐ上</b>に、手帳・運転経歴証明書の割引のチェック欄があります</li>
           <li><span class="n">2</span>対象のお客様のときだけ、四角い枠を押して<b>チェックを入れる</b></li>
-          <li><span class="n">3</span>そのまま計算すると、内訳の一番下に<b>「障害者割引　－220円」</b>のように出ます</li>
+          <li><span class="n">3</span>そのまま計算すると、内訳の一番下に<b>「手帳・運転経歴証明書の割引　－220円」</b>のように出ます</li>
         </ol>
         <div class="howto-tip">
           割引になるのは<b>メーターに出る運賃だけ</b>です（初乗り運賃・距離加算・時間加算・待機料）。<br>
@@ -667,46 +668,17 @@
 <script>
 /* ============================================================
    運賃表（沖縄県本島地区・福祉輸送事業限定 自動認可運賃）
-   ★このファイルは「現行運賃」と「新運賃」の両方を持ち、
-     日付で自動的に切り替わります。
-     ・2026年9月1日より前 → 現行運賃（初乗り1.75km／時間加算160秒）
-     ・2026年9月1日から   → 新運賃（初乗り1.65km／時間加算は車種・区分ごと）
-   切り替え日を変えたいときは、下の SWITCH_DATE の日付を書きかえます。
+   認可書 R8.8.14 府運陸交第358号。R8.8.24 午前5時以降に出庫する車両から適用。
+   （R8.11.28 総点検 C3：旧運賃と日付の切り替えは外した。もう過ぎているため）
    運賃額を直したいときは、該当する table の数字を書きかえます。
    時間加算の秒数を直したいときは、jikanSec の数字を書きかえます。
-   新運賃は車種・区分ごとに table の中の jikanSec を使います
+   車種・区分ごとに table の中の jikanSec を使います
    （総合事務局 R8.7.10 公示 別添1。待料金も同じ秒数）。
+   運賃・料金は消費税込み（認可書の別紙）。
    ============================================================ */
-const SWITCH_DATE = new Date(2026, 8, 1, 0, 0, 0); // 2026年9月1日 0時（8＝9月）
-
-/* 現行運賃（〜8月31日） */
-const FARE_GENKO = {
-  label: "現行運賃",
-  hatsuneKyori: 1.75,
-  jikanSec: 160,          // 時間加算：速度10km以下 160秒ごとに100円
-  table: {
-    "特定大型": {
-      "上限": { hatsune: 750, kasanM: 284, kasanGaku: 100 },
-      "A":    { hatsune: 740, kasanM: 288, kasanGaku: 100 },
-      "B":    { hatsune: 730, kasanM: 292, kasanGaku: 100 },
-      "下限": { hatsune: 720, kasanM: 296, kasanGaku: 100 }
-    },
-    "大型": {
-      "上限": { hatsune: 650, kasanM: 291, kasanGaku: 100 },
-      "A":    { hatsune: 640, kasanM: 296, kasanGaku: 100 },
-      "下限": { hatsune: 630, kasanM: 300, kasanGaku: 100 }
-    },
-    "普通": {
-      "上限": { hatsune: 600, kasanM: 400, kasanGaku: 100 },
-      "A":    { hatsune: 590, kasanM: 407, kasanGaku: 100 },
-      "下限": { hatsune: 580, kasanM: 414, kasanGaku: 100 }
-    }
-  }
-};
-
-/* 新運賃（2026年9月1日〜） */
+/* 運賃（R8.8.24〜） */
 const FARE_SHIN = {
-  label: "新運賃（9月改定）",
+  label: "現行運賃",
   hatsuneKyori: 1.65,
   jikanSec: 140,          // 時間加算の予備（ふだんは下の table の jikanSec を使う）
   table: {
@@ -729,8 +701,8 @@ const FARE_SHIN = {
   }
 };
 
-/* 今日の日付で、使う運賃を自動でえらぶ */
-const ACTIVE = (new Date() >= SWITCH_DATE) ? FARE_SHIN : FARE_GENKO;
+/* 使う運賃（切り替えは無い） */
+const ACTIVE = FARE_SHIN;
 const HATSUNE_KYORI = ACTIVE.hatsuneKyori; // 初乗り距離（km）
 const JIKAN_SEC     = ACTIVE.jikanSec;     // 時間加算の秒数の予備（新運賃は table の jikanSec を使う）
 const fareTable = ACTIVE.table;
@@ -754,7 +726,7 @@ const SOKUDO_KIJUN = 30;
   const b = document.querySelector(".badge");
   if(b) b.textContent = ACTIVE.label;
   const f = document.querySelector(".foot");
-  if(f) f.innerHTML = "これは<b>"+ACTIVE.label+"</b>の見積りです。表示は<b>概算</b>で、実際の料金はメーターに基づきます。";
+  if(f) f.innerHTML = "これは<b>"+ACTIVE.label+"</b>の見積りです（消費税込み）。表示は<b>概算</b>で、実際の料金はメーターに基づきます。";
   document.title = "介護タクシー 見積もり君（"+ACTIVE.label+"）";
 })();
 
@@ -832,7 +804,7 @@ const NICHIYOU_SHUKUJITSU = 1000;
 const YAKAN_WARIMASHI = 0.2;
 
 /* ============================================================
-   障害者割引
+   手帳・運転経歴証明書の割引
    ・タクシーメーターに出る運賃（距離運賃＋時間加算＋待機料）の1割引き
    ・基本介助料と、その他料金（車椅子・階段介助など）は割引きの対象外
    ・割引額の10円未満は切り上げ（お客様に有利なほう）
@@ -1121,7 +1093,7 @@ updateJikanView();
 /* ============================================================
    計算
    概算料金 = 距離運賃（初乗り + 加算）+ 基本介助料 + 時間加算 + その他料金
-   ・1.75kmまでは初乗り料金
+   ・1.65kmまでは初乗り料金
    ・それを超えた分は「加算距離ごとに加算額」を加える
    ============================================================ */
 /* 計算結果をとっておく箱（PDF見積書で使います） */
@@ -1157,7 +1129,7 @@ function calc(){
 
   const kyoriUnchin = hatsune + kasanKingaku;              // 距離運賃
 
-  // 障害者割引：メーターに出る運賃（距離運賃＋時間加算＋待機料）の1割引き
+  // 手帳・運転経歴証明書の割引：メーターに出る運賃（距離運賃＋時間加算＋待機料）の1割引き
   // 深夜早朝の割増（夜間を含むときだけ）：運賃（距離運賃＋時間加算）の2割。待機料には掛けない
   const meter0   = kyoriUnchin + jikan.kingaku + taiki.kingaku;
   const yChk     = $("yakanChk");
@@ -1187,7 +1159,7 @@ function calc(){
     html += `<div class="row"><span>${it.nm}</span><span>${y(it.amt)}円</span></div>`;
   });
   if(waribiki > 0){
-    html += `<div class="row waribiki-row"><span>障害者割引（メーター運賃の1割引き）</span><span>－${y(waribiki)}円</span></div>`;
+    html += `<div class="row waribiki-row"><span>手帳・運転経歴証明書の割引（メーター運賃の1割引き）</span><span>－${y(waribiki)}円</span></div>`;
   }
 
   $("breakdown").innerHTML = html;
@@ -1235,7 +1207,7 @@ $("pdfBtn").addEventListener("click", ()=>{
     rows += `<tr><th>${it.nm}</th><td class="num">${y(it.amt)}</td></tr>`;
   });
   if(EST.waribiki > 0){
-    rows += `<tr><th>障害者割引（メーター運賃の1割引き）</th><td class="num">－${y(EST.waribiki)}</td></tr>`;
+    rows += `<tr><th>手帳・運転経歴証明書の割引（メーター運賃の1割引き）</th><td class="num">－${y(EST.waribiki)}</td></tr>`;
   }
   rows += `<tr class="s-total"><th>合計金額</th><td class="num">${y(EST.total)}</td></tr>`;
 
@@ -1285,7 +1257,7 @@ function smsBun(){
   if(EST.taiki.kingaku > 0) R.push(["待機料", y(EST.taiki.kingaku) + "（" + Math.round(EST.taiki.min) + "分）"]);
   if(EST.yakan > 0) R.push(["深夜早朝割増", y(EST.yakan) + "（運賃の2割）"]);
   EST.otherItems.forEach(it => R.push([it.nm, y(it.amt)]));
-  if(EST.waribiki > 0) R.push(["障害者割引", "－" + y(EST.waribiki)]);
+  if(EST.waribiki > 0) R.push(["手帳・運転経歴証明書の割引", "－" + y(EST.waribiki)]);
   const GOKEI = ["合計", y(EST.total) + "（概算）"];
   // 幅は短い項目名に合わせる（長い名前の行だけはみ出す）。最低5文字＝「基本介助料」
   const haba = Math.max(5, Math.min(6, Math.max.apply(null, R.map(r => r[0].length))));
