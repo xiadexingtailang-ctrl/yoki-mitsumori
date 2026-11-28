@@ -412,6 +412,12 @@
       </div>
     </div>
 
+    <!-- 深夜早朝の割増（R8.11.28 本11 第02章1節(5)：午後10時〜午前5時は2割増） -->
+    <label class="check" for="yakanChk">
+      <input type="checkbox" id="yakanChk">
+      <span>夜間（午後10時〜午前5時）を含む<br>（運賃が<b>2割増</b>になります）</span>
+    </label>
+
     <!-- グーグルマップで距離を調べる（無料・APIキー不要） -->
     <div class="maps-box">
       <div class="maps-title">🗺️ マップで距離を調べる</div>
@@ -834,6 +840,10 @@ const TSUKISOI_STEP_MIN = 15;
    金額を変えたいときは、この数字だけ書きかえます */
 const NICHIYOU_SHUKUJITSU = 1000;
 
+/* 深夜早朝の割増（R8.11.28）：午後10時〜午前5時は運賃の2割増（認可の別紙 Ⅰ-1(2)）
+   運賃（距離運賃＋時間加算）だけに掛ける。待機料（別紙Ⅰ-3の料金）・介助料などの料金には掛けない */
+const YAKAN_WARIMASHI = 0.2;
+
 /* ============================================================
    障害者割引
    ・タクシーメーターに出る運賃（距離運賃＋時間加算＋待機料）の1割引き
@@ -1154,11 +1164,16 @@ function calc(){
   const kyoriUnchin = hatsune + kasanKingaku;              // 距離運賃
 
   // 障害者割引：メーターに出る運賃（距離運賃＋時間加算＋待機料）の1割引き
-  const meter    = kyoriUnchin + jikan.kingaku + taiki.kingaku;
+  // 深夜早朝の割増（夜間を含むときだけ）：運賃（距離運賃＋時間加算）の2割。待機料には掛けない
+  const meter0   = kyoriUnchin + jikan.kingaku + taiki.kingaku;
+  const yChk     = $("yakanChk");
+  const yakan    = (yChk && yChk.checked) ? Math.ceil((kyoriUnchin + jikan.kingaku) * YAKAN_WARIMASHI / 10) * 10 : 0;
+  // 割引は割増を足したあとのメーター運賃に掛ける
+  const meter    = meter0 + yakan;
   const wChk     = $("waribikiChk");
   const waribiki = (wChk && wChk.checked) ? Math.ceil(meter * SHOGAISHA_WARIBIKI / 10) * 10 : 0;
 
-  const total = kyoriUnchin + kaijo + jikan.kingaku + taiki.kingaku + otherTotal - waribiki;   // 概算料金
+  const total = kyoriUnchin + kaijo + jikan.kingaku + taiki.kingaku + yakan + otherTotal - waribiki;   // 概算料金
 
   const y = n => n.toLocaleString("ja-JP");
   // R8.11.8 こうたさん：初乗りは分けずに距離料金に含めて1行で出す（お客様との意思疎通のため）
@@ -1170,6 +1185,9 @@ function calc(){
   }
   if(taiki.kingaku>0){
     html += `<div class="row"><span>待機料（${Math.round(taiki.min)}分・${getByo()}秒ごと${getGaku()}円）</span><span>${y(taiki.kingaku)}円</span></div>`;
+  }
+  if(yakan>0){
+    html += `<div class="row"><span>深夜早朝割増（午後10時〜午前5時・運賃の2割）</span><span>${y(yakan)}円</span></div>`;
   }
   otherItems.forEach(it=>{
     html += `<div class="row"><span>${it.nm}</span><span>${y(it.amt)}円</span></div>`;
@@ -1184,7 +1202,7 @@ function calc(){
 
   // PDF見積書で使うために、計算結果をとっておきます
   EST = { km, hatsune, kasanM, kasanKaisu, kasanKingaku, kyoriUnchin,
-          kaijo, jikan, taiki, otherItems, meter, waribiki, total };
+          kaijo, jikan, taiki, yakan, otherItems, meter, waribiki, total };
 }
 $("calcBtn").addEventListener("click",calc);
 
@@ -1215,6 +1233,9 @@ $("pdfBtn").addEventListener("click", ()=>{
   }
   if(EST.taiki.kingaku > 0){
     rows += `<tr><th>待機料（${Math.round(EST.taiki.min)}分）</th><td class="num">${y(EST.taiki.kingaku)}</td></tr>`;
+  }
+  if(EST.yakan > 0){
+    rows += `<tr><th>深夜早朝割増（運賃の2割）</th><td class="num">${y(EST.yakan)}</td></tr>`;
   }
   EST.otherItems.forEach(it=>{
     rows += `<tr><th>${it.nm}</th><td class="num">${y(it.amt)}</td></tr>`;
@@ -1268,6 +1289,7 @@ function smsBun(){
   R.push(["基本介助料", y(EST.kaijo)]);
   if(EST.jikan.kingaku > 0) R.push(["時間加算", y(EST.jikan.kingaku)]);
   if(EST.taiki.kingaku > 0) R.push(["待機料", y(EST.taiki.kingaku) + "（" + Math.round(EST.taiki.min) + "分）"]);
+  if(EST.yakan > 0) R.push(["深夜早朝割増", y(EST.yakan) + "（運賃の2割）"]);
   EST.otherItems.forEach(it => R.push([it.nm, y(it.amt)]));
   if(EST.waribiki > 0) R.push(["障害者割引", "－" + y(EST.waribiki)]);
   const GOKEI = ["合計", y(EST.total) + "（概算）"];
